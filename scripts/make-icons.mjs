@@ -9,9 +9,8 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 
 const svg = readFileSync(new URL('../resources/icon/streamline.svg', import.meta.url), 'utf8')
-// At 16 and 32 px the tile's 1.5px edge turns to mush and the stroke thins out, so the small
-// sizes drop the edge and draw the stream bolder.
-const small = svg.replace('stroke="#2d2d32" stroke-width="1.5"', '').replace('stroke-width="5"', 'stroke-width="6.4"')
+// At 16 and 32 px the tile's 1.5px edge turns to mush, so the small sizes drop it.
+const small = svg.replace(' stroke="#2d2d32" stroke-width="1.5"', '')
 
 const browser = await chromium.launch()
 const page = await browser.newPage()

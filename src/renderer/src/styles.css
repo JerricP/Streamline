@@ -34,10 +34,10 @@
   --primary-hi: #ffffff;
   --primary-ink: #111113;
 
-  --mark-tile: #1a1a1d;
+  --mark-tile: #161618;
   --mark-edge: #2d2d32;
-  --mark-cool: #7ea6ff;
-  --mark-warm: #f0a06e;
+  --mark-a: #ff2a4d;
+  --mark-b: #ff7a3d;
 
   --radius-sm: 6px;
   --radius: 8px;
@@ -181,17 +181,11 @@ textarea {
   stroke: var(--mark-edge);
   stroke-width: 1.5;
 }
-.logo__cool,
-.logo__warm {
-  fill: none;
-  stroke-width: 5;
-  stroke-linecap: round;
+.logo__stop-a {
+  stop-color: var(--mark-a);
 }
-.logo__cool {
-  stroke: var(--mark-cool);
-}
-.logo__warm {
-  stroke: var(--mark-warm);
+.logo__stop-b {
+  stop-color: var(--mark-b);
 }
 .logo--pulse {
   animation: pulse 1.4s ease-in-out infinite;
