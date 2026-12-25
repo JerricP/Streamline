@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Streamline">
+  <title>Streamline</title>
+  <!-- Streamline's mark (same drawing as src/renderer/src/components/Logo.tsx): a slanted, chamfered S in a
+       red-to-orange gradient on a tile with cut corners. scripts/make-icons.mjs renders the tray PNGs and
+       resources/icon.ico from this file. -->
+  <defs>
+    <linearGradient id="fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff2a4d"/>
+      <stop offset="1" stop-color="#ff7a3d"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 1H47V39L39 47H1V9Z" fill="#161618" stroke="#2d2d32" stroke-width="1.5"/>
+  <polygon fill="url(#fill)" transform="translate(24 24) skewX(-12) translate(-24 -24)" points="16,10 36,10 36,18 30,18 30,16 18,16 18,21 36,21 36,34 32,38 12,38 12,30 18,30 18,32 30,32 30,27 12,27 12,14"/>
+</svg>

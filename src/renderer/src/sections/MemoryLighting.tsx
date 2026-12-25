@@ -60,11 +60,12 @@ function ColorPicker({ id, label, value, onChange }: { id: string; label: string
 }
 
 /**
- * Corsair RGB memory, set straight on the DIMMs' own controllers (no iCUE).
- * It needs monitoring on, because the memory bus is reached through the same
- * administrator helper as the fans.
+ * Corsair RGB memory, set straight on the DIMMs' own controllers (no iCUE),
+ * shown as its own device block in the Lighting card. It needs monitoring on,
+ * because the memory bus is reached through the same administrator helper as
+ * the fans.
  */
-export function MemoryLightingSection({ monitoring }: { monitoring: boolean }) {
+export function MemoryLightingDevice({ monitoring }: { monitoring: boolean }) {
   const { notify } = useApp()
   const [status, setStatus] = useState<MemoryLightingStatus | null>(null)
   const [draft, setDraft] = useState<MemoryLightingState>(DEFAULT_STATE)
@@ -110,11 +111,11 @@ export function MemoryLightingSection({ monitoring }: { monitoring: boolean }) {
   const animated = !['static', 'off'].includes(draft.mode)
 
   return (
-    <section className="card" id="memory">
-      <header className="card__head">
-        <span className="card__title">
-          <Icon name="light" />
-          Memory lighting
+    <div className="light-device" id="memory">
+      <div className="light-device__head">
+        <span className="light-device__name">Memory</span>
+        <span className="light-device__sub">
+          Corsair{supported.length > 0 ? ` · ${supported[0].name} · ${supported.length} module${supported.length === 1 ? '' : 's'}` : ''}
         </span>
         <button
           className="icon-button"
@@ -127,9 +128,9 @@ export function MemoryLightingSection({ monitoring }: { monitoring: boolean }) {
             <Icon name="refresh" size={15} />
           </span>
         </button>
-      </header>
+      </div>
 
-      <div className="card__body">
+      <div>
         {status?.vendorAppRunning && (
           <p className="note note--warn">
             <strong>iCUE is running.</strong> It writes to the same memory controllers and may undo what you set here.
@@ -243,6 +244,6 @@ export function MemoryLightingSection({ monitoring }: { monitoring: boolean }) {
           </details>
         )}
       </div>
-    </section>
+    </div>
   )
 }

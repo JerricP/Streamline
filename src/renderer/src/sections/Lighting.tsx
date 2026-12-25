@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { Icon } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
 import { Toggle } from '../components/Toggle'
+import { MemoryLightingDevice } from './MemoryLighting'
 import { api, errorMessage } from '../lib/api'
 import { useApp } from '../state/AppState'
 
@@ -20,7 +21,7 @@ const SWATCHES = ['#ffffff', '#ff2a2a', '#ff7a00', '#ffd400', '#2aff6a', '#00c8f
 
 const DEFAULT_STATE: LightingState = { mode: 'static', color: '#ffffff', includeHeaders: false }
 
-export function LightingSection() {
+export function LightingSection({ monitoring }: { monitoring: boolean }) {
   const { notify } = useApp()
   const [status, setStatus] = useState<LightingStatus | null>(null)
   const [draft, setDraft] = useState<LightingState>(DEFAULT_STATE)
@@ -66,6 +67,11 @@ export function LightingSection() {
         <span className="card__title">
           <Icon name="light" />
           Lighting
+          {devices.length > 0 && (
+            <span className="card__meta">
+              {devices.length} device{devices.length === 1 ? '' : 's'}
+            </span>
+          )}
         </span>
         <button
           className="icon-button"
@@ -95,7 +101,12 @@ export function LightingSection() {
             <p>Streamline looks for the ASUS Aura USB lighting controller on the motherboard.</p>
           </div>
         ) : (
-          <>
+          // One block per lighting device, so more (e.g. RAM) can sit beside the motherboard.
+          <div className="light-device">
+            <div className="light-device__head">
+              <span className="light-device__name">Motherboard</span>
+              <span className="light-device__sub">ASUS Aura{devices[0] ? ` · ${devices[0].product}` : ''}</span>
+            </div>
             <div className="preview" style={{ ['--glow' as string]: usesColor ? draft.color : undefined }}>
               <span className={clsx('preview__orb', `preview__orb--${draft.mode}`)} />
               <div>
@@ -184,8 +195,10 @@ export function LightingSection() {
                 ))}
               </details>
             )}
-          </>
+          </div>
         )}
+
+        <MemoryLightingDevice monitoring={monitoring} />
       </div>
     </section>
   )

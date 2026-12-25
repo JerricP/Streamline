@@ -1,16 +1,24 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { useEffect, useState } from 'react'
-import type { SetupStatus, ThemePreference } from '@shared/types'
+import type { SetupStatus, TextSize, ThemePreference } from '@shared/types'
 import { Icon } from './Icon'
 import { Segmented } from './Segmented'
 import { Toggle } from './Toggle'
 import { api, errorMessage } from '../lib/api'
-import { useApp } from '../state/AppState'
+import { pageZoom, useApp } from '../state/AppState'
 
 const THEMES: Array<{ value: ThemePreference; label: string }> = [
   { value: 'dark', label: 'Dark' },
   { value: 'light', label: 'Light' },
   { value: 'system', label: 'System' }
+]
+
+const TEXT_SIZES: Array<{ value: string; label: string }> = [
+  { value: 'auto', label: 'Auto' },
+  { value: '1', label: '100%' },
+  { value: '1.15', label: '115%' },
+  { value: '1.3', label: '130%' },
+  { value: '1.5', label: '150%' }
 ]
 
 /** App preferences, in a panel that slides over the workspace instead of a page of its own. */
@@ -84,6 +92,20 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                     options={THEMES}
                     onChange={(theme) => void patch({ theme })}
                   />
+                </div>
+                <div className="field">
+                  <span className="field__label">Text size</span>
+                  <Segmented
+                    label="Text size"
+                    value={String(settings.textSize)}
+                    options={TEXT_SIZES}
+                    onChange={(value) =>
+                      void patch({ textSize: (value === 'auto' ? 'auto' : Number(value)) as TextSize })
+                    }
+                  />
+                  <span className="field__hint">
+                    Auto follows the window: larger on a 4K screen. Now {Math.round(pageZoom(settings.textSize) * 100)}%.
+                  </span>
                 </div>
                 <div className="field">
                   <label htmlFor="accent">Accent colour</label>
