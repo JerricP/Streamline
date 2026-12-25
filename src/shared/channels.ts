@@ -22,7 +22,12 @@ export const CHANNELS = {
   sensorsStop: 'sensors:stop',
 
   fansStatus: 'fans:status',
-  fansSave: 'fans:save'
+  fansSave: 'fans:save',
+
+  memoryLightingStatus: 'memoryLighting:status',
+  memoryLightingApply: 'memoryLighting:apply',
+
+  setupStatus: 'setup:status'
 } as const
 
 export type ChannelName = (typeof CHANNELS)[keyof typeof CHANNELS]

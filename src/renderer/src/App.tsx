@@ -118,7 +118,7 @@ export function App() {
               <CoolingSection />
             </div>
             <div className="area-lighting">
-              <LightingSection />
+              <LightingSection monitoring={monitoring} />
             </div>
             <div className="area-drivers">
               <DriversSection onReport={setDrivers} />

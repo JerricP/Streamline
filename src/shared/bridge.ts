@@ -5,8 +5,11 @@ import type {
   FansStatus,
   LightingState,
   LightingStatus,
+  MemoryLightingState,
+  MemoryLightingStatus,
   SensorsStatus,
-  Settings
+  Settings,
+  SetupStatus
 } from './types'
 import { CHANNELS } from './channels'
 
@@ -42,6 +45,14 @@ export interface StreamlineApi {
   fans: {
     status(): Promise<FansStatus>
     save(controlId: string, config: FanChannelConfig): Promise<FansStatus>
+  }
+  memoryLighting: {
+    /** `rescan` searches the memory bus again. */
+    status(rescan?: boolean): Promise<MemoryLightingStatus>
+    apply(state: MemoryLightingState): Promise<MemoryLightingStatus>
+  }
+  setup: {
+    status(): Promise<SetupStatus>
   }
 }
 
@@ -90,6 +101,13 @@ export function createApi(invoke: Invoke): StreamlineApi {
     fans: {
       status: () => invoke<FansStatus>(CHANNELS.fansStatus),
       save: (controlId, config) => invoke<FansStatus>(CHANNELS.fansSave, controlId, config)
+    },
+    memoryLighting: {
+      status: (rescan) => invoke<MemoryLightingStatus>(CHANNELS.memoryLightingStatus, rescan === true),
+      apply: (state) => invoke<MemoryLightingStatus>(CHANNELS.memoryLightingApply, state)
+    },
+    setup: {
+      status: () => invoke<SetupStatus>(CHANNELS.setupStatus)
     }
   }
 }

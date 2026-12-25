@@ -1605,3 +1605,7 @@ section.note {
     scroll-behavior: auto;
   }
 }
+.light-device__head .icon-button {
+  margin-left: auto;
+  flex: none;
+}

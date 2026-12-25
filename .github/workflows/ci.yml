@@ -18,3 +18,45 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+      # Windows PowerShell 5.1 is what runs these on the PC, so parse them with it.
+      - name: Parse PowerShell scripts
+        shell: powershell
+        run: |
+          $failed = $false
+          foreach ($file in Get-ChildItem resources\sensors\*.ps1) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { Write-Host "$($file.Name):$($e.Extent.StartLineNumber): $($e.Message)"; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Build the installer
+        run: npx electron-builder --win nsis --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Streamline-Setup
+          path: release/Streamline-Setup-*.exe
+          if-no-files-found: error
+
+      # Install silently, check the helper task is there, then uninstall and check it's gone.
+      - name: Install and uninstall
+        shell: powershell
+        run: |
+          $setup = Get-ChildItem release\Streamline-Setup-*.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:ProgramFiles 'Streamline\Streamline.exe'
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          schtasks.exe /Query /TN '\Streamline\Sensor helper' /V /FO LIST
+          if ($LASTEXITCODE -ne 0) { throw 'Sensor helper task missing after install' }
+          $uninstaller = Join-Path $env:ProgramFiles 'Streamline\Uninstall Streamline.exe'
+          Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+          # Through cmd, so the expected "not found" on stderr isn't a PowerShell error.
+          cmd.exe /c 'schtasks.exe /Query /TN "\Streamline\Sensor helper" >nul 2>&1'
+          if ($LASTEXITCODE -eq 0) { throw 'Sensor helper task still there after uninstall' }
+          if (Test-Path $exe) { throw 'Streamline.exe still there after uninstall' }
+          Write-Host 'Install and uninstall OK'
+          exit 0
+

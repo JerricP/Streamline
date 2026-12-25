@@ -8,6 +8,7 @@ are actually used on this PC:
 | Armoury Crate | Aura motherboard lighting | ✅ first version |
 | ASUS DriverHub | Checking for BIOS and driver updates | ✅ first version |
 | Armoury Crate | Fan curves and a sensor overview | ✅ first version |
+| Corsair iCUE | Corsair RGB memory lighting | ✅ first version |
 | Creative App | Creative Pebble Pro speaker controls | ⏳ later |
 
 Streamline lives in the notification area. There is no main window: clicking
@@ -35,6 +36,11 @@ Target hardware: ASUS ROG Strix B850-I (Aura USB controller), Windows 10/11.
   run at a fixed speed, or follow a curve you drag into shape against any
   temperature. If Streamline quits or crashes, the helper hands every fan back
   to the BIOS.
+- **Memory lighting** sets the effect on Corsair RGB DIMMs' own lighting
+  controllers over the memory SMBus, through the same helper and PawnIO. The
+  modules keep the effect, so iCUE isn't needed. It only writes to
+  controllers that identify themselves as Corsair's; see
+  [docs/SECURITY.md](docs/SECURITY.md).
 - **Settings page** is a React app served by a local web server that only
   listens on loopback and needs a random per-launch token. See
   [docs/SECURITY.md](docs/SECURITY.md).
@@ -42,6 +48,21 @@ Target hardware: ASUS ROG Strix B850-I (Aura USB controller), Windows 10/11.
 [docs/RESEARCH.md](docs/RESEARCH.md) records what was learned from the
 installed Armoury Crate and DriverHub, and why Streamline doesn't reuse their
 services.
+
+## Install and uninstall
+
+Download `Streamline-Setup-<version>.exe` from the latest CI run's
+**Streamline-Setup** artifact (or build it with `npm run dist`) and run it.
+It installs to Program Files and, while it has administrator rights anyway:
+
+- registers the `\Streamline\Sensor helper` scheduled task, so monitoring
+  starts at sign-in with no UAC prompt and no PowerShell window;
+- offers to install the PawnIO driver if it's missing.
+
+Uninstall from **Settings → Apps → Installed apps → Streamline**. It stops
+the helper (fans go back to the BIOS), removes the task and the sign-in entry,
+and asks whether to delete your settings. PawnIO is left installed, since
+other tools (FanControl, OpenRGB) use it too; remove it separately if you like.
 
 ## Switching over from Armoury Crate
 

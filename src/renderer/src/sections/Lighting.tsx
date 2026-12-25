@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { Icon } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
 import { Toggle } from '../components/Toggle'
+import { MemoryLightingDevice } from './MemoryLighting'
 import { api, errorMessage } from '../lib/api'
 import { useApp } from '../state/AppState'
 
@@ -20,7 +21,7 @@ const SWATCHES = ['#ffffff', '#ff2a2a', '#ff7a00', '#ffd400', '#2aff6a', '#00c8f
 
 const DEFAULT_STATE: LightingState = { mode: 'static', color: '#ffffff', includeHeaders: false }
 
-export function LightingSection() {
+export function LightingSection({ monitoring }: { monitoring: boolean }) {
   const { notify } = useApp()
   const [status, setStatus] = useState<LightingStatus | null>(null)
   const [draft, setDraft] = useState<LightingState>(DEFAULT_STATE)
@@ -196,6 +197,8 @@ export function LightingSection() {
             )}
           </div>
         )}
+
+        <MemoryLightingDevice monitoring={monitoring} />
       </div>
     </section>
   )

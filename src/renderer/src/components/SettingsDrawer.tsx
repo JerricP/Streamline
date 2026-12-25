@@ -1,9 +1,10 @@
 import { Dialog } from '@base-ui/react/dialog'
-import type { TextSize, ThemePreference } from '@shared/types'
+import { useEffect, useState } from 'react'
+import type { SetupStatus, TextSize, ThemePreference } from '@shared/types'
 import { Icon } from './Icon'
 import { Segmented } from './Segmented'
 import { Toggle } from './Toggle'
-import { errorMessage } from '../lib/api'
+import { api, errorMessage } from '../lib/api'
 import { pageZoom, useApp } from '../state/AppState'
 
 const THEMES: Array<{ value: ThemePreference; label: string }> = [
@@ -23,6 +24,10 @@ const TEXT_SIZES: Array<{ value: string; label: string }> = [
 /** App preferences, in a panel that slides over the workspace instead of a page of its own. */
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { settings, appInfo, updateSettings, notify } = useApp()
+  const [setup, setSetup] = useState<SetupStatus | null>(null)
+  useEffect(() => {
+    if (open) api.setup.status().then(setSetup, () => setSetup(null))
+  }, [open])
   const patch = async (changes: Parameters<typeof updateSettings>[0]) => {
     try {
       await updateSettings(changes)
@@ -60,6 +65,21 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
                     onChange={(next) => void patch({ startWithWindows: next })}
                   />
                 </div>
+                {setup && (
+                  <div className="row">
+                    <div className="row__main">
+                      <div className="row__title">Monitoring without a prompt</div>
+                      <div className="row__sub">
+                        {setup.silentHelper
+                          ? 'Set up by the installer: fans and sensors start at sign-in without asking for administrator rights.'
+                          : setup.installed
+                            ? 'Not set up, so Windows asks for administrator rights each time monitoring starts. Reinstalling Streamline fixes this.'
+                            : 'Development build: Windows asks for administrator rights each time monitoring starts.'}
+                      </div>
+                    </div>
+                    <span className={setup.silentHelper ? 'badge badge--accent' : 'badge'}>{setup.silentHelper ? 'Ready' : 'Off'}</span>
+                  </div>
+                )}
               </div>
 
               <div className="drawer__group">
