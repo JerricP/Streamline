@@ -8,6 +8,7 @@ import { Toasts } from './components/Toasts'
 import { CoolingSection } from './sections/Cooling'
 import { DriversSection } from './sections/Drivers'
 import { LightingSection } from './sections/Lighting'
+import { MemoryLightingSection } from './sections/MemoryLighting'
 import { SensorsSection, Vitals } from './sections/Sensors'
 import { initialPage } from './lib/api'
 import { useApp } from './state/AppState'
@@ -106,6 +107,7 @@ export function App() {
               </div>
               <div className="workspace__side">
                 <LightingSection />
+                <MemoryLightingSection monitoring={monitoring} />
                 <DriversSection onReport={setDrivers} />
               </div>
             </div>

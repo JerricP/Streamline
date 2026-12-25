@@ -16,7 +16,7 @@
     "typecheck:web": "tsc -p tsconfig.web.json --noEmit",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "test": "node --test --experimental-strip-types test/*.test.ts",
-    "dist": "npm run build && electron-builder",
+    "dist": "npm run build && electron-builder --win nsis --publish never",
     "dist:dir": "npm run build && electron-builder --dir"
   },
   "dependencies": {
@@ -59,7 +59,14 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "include": "resources/installer.nsh",
+      "artifactName": "Streamline-Setup-${version}.${ext}",
+      "uninstallDisplayName": "Streamline",
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true
     },
     "extraResources": [
       {

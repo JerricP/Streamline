@@ -8,8 +8,11 @@ import type {
   LightingMode,
   LightingState,
   LightingStatus,
+  MemoryLightingState,
+  MemoryLightingStatus,
   SensorsStatus,
   Settings,
+  SetupStatus,
   ThemePreference
 } from '@shared/types'
 import type { AuraService } from './services/aura'
@@ -17,7 +20,9 @@ import { isVendorLightingServiceRunning, parseHexColor } from './services/aura'
 import { checkDrivers } from './services/drivers'
 import { canControl, fanChannels, fanIdForControl, sanitizeFanConfig, temperatureSources } from './services/fanCurves'
 import type { Logger } from './services/logger'
+import type { MemoryLightingService } from './services/memoryLighting'
 import type { SensorService } from './services/sensors'
+import { isHelperTaskInstalled } from './services/sensors'
 import type { Paths } from './services/paths'
 import type { Store } from './store'
 
@@ -27,6 +32,7 @@ export interface HandlerContext {
   logger: Logger
   aura: AuraService
   sensors: SensorService
+  memoryLighting: MemoryLightingService
   /** Called after settings change so the tray and login item can follow. */
   onSettingsChanged: (settings: Settings) => void
   /** Called after lighting is applied so the tray menu can tick the mode. */
@@ -195,6 +201,17 @@ export function createHandlers(context: HandlerContext): Map<string, Handler> {
     logger.info('fans', `${controlId}: ${config.mode}`)
     return fansStatus()
   })
+
+  // ---- Corsair RGB memory -------------------------------------------------
+  const { memoryLighting } = context
+  handle<MemoryLightingStatus>(CHANNELS.memoryLightingStatus, (rescan: boolean) => memoryLighting.status(rescan === true))
+  handle<MemoryLightingStatus>(CHANNELS.memoryLightingApply, (input: Partial<MemoryLightingState>) => memoryLighting.apply(input))
+
+  // ---- Setup --------------------------------------------------------------
+  handle<SetupStatus>(CHANNELS.setupStatus, async () => ({
+    installed: app.isPackaged,
+    silentHelper: await isHelperTaskInstalled()
+  }))
 
   // ---- Shell --------------------------------------------------------------
   handle<{ opened: boolean }>(CHANNELS.shellOpenExternal, async (url: string) => {

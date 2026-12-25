@@ -1,9 +1,9 @@
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type {
   FanChannelConfig,
   HardwareReading,
@@ -23,6 +23,7 @@ import {
   usesChipCurve
 } from './fanCurves'
 import type { ChipPoint, StallState } from './fanCurves'
+import type { MemoryBus, MemoryScan } from './memoryLighting'
 import { SimulatedBackend } from './sensorSimulator'
 import type { Logger } from './logger'
 
@@ -41,6 +42,8 @@ const TICK_MS = 1000
 /** Long enough to answer a UAC prompt. */
 const HELLO_TIMEOUT_MS = 90_000
 const REQUEST_TIMEOUT_MS = 15_000
+/** No prompt to answer when the task starts the helper, but LibreHardwareMonitor takes a while to open. */
+const TASK_HELLO_TIMEOUT_MS = 45_000
 
 /** Armoury Crate's fan service; it rewrites fan duty while it runs. */
 const VENDOR_FAN_SERVICE = 'AsusFanControlService'
@@ -54,6 +57,9 @@ export interface SensorBackend {
   /** NCT6701D only: the header's own 10-point curve (see usesChipCurve). */
   readChipCurve(controlId: string): Promise<ChipPoint[]>
   writeChipCurve(controlId: string, points: ChipPoint[]): Promise<ChipPoint[]>
+  /** Corsair RGB memory on the SMBus (see memoryLighting.ts). */
+  scanMemory(): Promise<MemoryScan>
+  writeMemory(key: string, buffer: number, bytes: number[]): Promise<void>
   close(): void
   onExit(listener: (reason: string) => void): void
 }
@@ -61,6 +67,28 @@ export interface SensorBackend {
 export interface HelperPaths {
   script: string
   libDir: string
+  /**
+   * Installed builds only: where the app leaves the pipe name and token for
+   * the installer's scheduled task, which starts the helper elevated without
+   * a UAC prompt. Must match the path StreamlineSensors.ps1 -FromTask reads
+   * (%APPDATA%\Streamline\sensor-launch.json).
+   */
+  launchFile?: string
+}
+
+/** Registered by the installer (resources/sensors/StreamlineTask.ps1). */
+export const HELPER_TASK = '\\Streamline\\Sensor helper'
+
+function runSchtasks(args: string[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile('schtasks.exe', args, { windowsHide: true }, (error) => resolve(!error))
+  })
+}
+
+/** True when the installer set up silent start for the helper. */
+export function isHelperTaskInstalled(): Promise<boolean> {
+  if (process.platform !== 'win32') return Promise.resolve(false)
+  return runSchtasks(['/Query', '/TN', HELPER_TASK])
 }
 
 // ---- The elevated PowerShell helper ---------------------------------------
@@ -75,6 +103,7 @@ interface HelperMessage {
   driverInstalled?: boolean
   hardware?: HardwareReading[]
   curve?: { mode: number; engine: number; points: ChipPoint[] }
+  memory?: MemoryScan
 }
 
 function isElevated(): Promise<boolean> {
@@ -168,7 +197,39 @@ class HelperBackend implements SensorBackend {
       })
     })
 
+    // Raced below; keep a late timeout from surfacing as an unhandled rejection.
+    connection.catch(() => undefined)
+
     const elevated = await isElevated()
+    const viaTask = !elevated && paths.launchFile !== undefined && (await isHelperTaskInstalled())
+    if (viaTask && paths.launchFile) {
+      const launchFile = paths.launchFile
+      mkdirSync(dirname(launchFile), { recursive: true })
+      writeFileSync(launchFile, JSON.stringify({ pipe: pipeName, token, at: Date.now() }), { mode: 0o600 })
+      logger.info('sensors', 'Starting sensor helper from its scheduled task (no UAC prompt)')
+      const started = await runSchtasks(['/Run', '/TN', HELPER_TASK])
+      try {
+        if (!started) throw new Error('The sensor helper task could not be started. Reinstalling Streamline sets it up again.')
+        const { socket, hello, leftover } = await Promise.race([
+          connection,
+          new Promise<never>((_, reject) =>
+            setTimeout(
+              () => reject(new Error('The sensor helper task did not start. Reinstalling Streamline sets it up again.')),
+              TASK_HELLO_TIMEOUT_MS
+            )
+          )
+        ])
+        if (!hello.elevated) logger.warn('sensors', 'Sensor helper is not elevated; the Super I/O chip will be missing')
+        return new HelperBackend(server, socket, hello, leftover)
+      } catch (error) {
+        server.close()
+        throw error
+      } finally {
+        // The helper deletes it once read; never leave a token lying around.
+        rmSync(launchFile, { force: true })
+      }
+    }
+
     const child = elevated
       ? spawn('powershell.exe', helperArgs, { windowsHide: true, stdio: 'ignore' })
       : // Start-Process -Verb RunAs shows the UAC prompt and starts the helper elevated.
@@ -281,6 +342,15 @@ class HelperBackend implements SensorBackend {
     return (await this.request({ cmd: 'chipCurveWrite', control: controlId, points })).curve?.points ?? []
   }
 
+  async scanMemory(): Promise<MemoryScan> {
+    const memory = (await this.request({ cmd: 'ramScan' })).memory
+    return { modules: memory?.modules ?? [], sticks: memory?.sticks ?? [], buses: memory?.buses ?? 0 }
+  }
+
+  async writeMemory(key: string, buffer: number, bytes: number[]): Promise<void> {
+    await this.request({ cmd: 'ramWrite', key, buffer, bytes })
+  }
+
   onExit(listener: (reason: string) => void): void {
     this.exitListeners.push(listener)
   }
@@ -326,8 +396,9 @@ export interface SensorServiceOptions {
 /** How often chip curves are read back, to catch Armoury Crate rewriting them. */
 const CHIP_VERIFY_TICKS = 30
 
-export class SensorService {
+export class SensorService implements MemoryBus {
   private backend: SensorBackend | null = null
+  private sessionCount = 0
   private timer: NodeJS.Timeout | null = null
   private ticking = false
   private state: MonitorStatus['state'] = 'off'
@@ -354,6 +425,24 @@ export class SensorService {
 
   get snapshot(): SensorSnapshot | null {
     return this.latest
+  }
+
+  get running(): boolean {
+    return this.state === 'running' && this.backend !== null
+  }
+
+  get session(): number {
+    return this.sessionCount
+  }
+
+  scanMemory(): Promise<MemoryScan> {
+    if (!this.backend || !this.running) return Promise.reject(new Error('Turn on monitoring first.'))
+    return this.backend.scanMemory()
+  }
+
+  writeMemory(key: string, buffer: number, bytes: number[]): Promise<void> {
+    if (!this.backend || !this.running) return Promise.reject(new Error('Turn on monitoring first.'))
+    return this.backend.writeMemory(key, buffer, bytes)
   }
 
   get status(): MonitorStatus {
@@ -384,6 +473,7 @@ export class SensorService {
         this.halt('error', reason)
       })
       this.backend = backend
+      this.sessionCount += 1
       this.vendorFanService = await isVendorFanServiceRunning()
       await this.tick()
       if (!this.latest?.hardware.some((hardware) => hardware.type === 'SuperIO')) {

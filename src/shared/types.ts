@@ -15,6 +15,14 @@ export interface Settings {
   startWithWindows: boolean
 }
 
+/** How Streamline was installed, for the settings page. */
+export interface SetupStatus {
+  /** Running from the installer's copy rather than a development build. */
+  installed: boolean
+  /** The installer's scheduled task is there, so the sensor helper starts without a UAC prompt. */
+  silentHelper: boolean
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -198,4 +206,71 @@ export interface FansStatus {
 export interface SensorsStatus {
   monitor: MonitorStatus
   snapshot: SensorSnapshot | null
+}
+
+// ---- Corsair RGB memory ---------------------------------------------------
+
+/**
+ * Effects Corsair's RGB DIMM controllers run on their own. The controller
+ * keeps the last one, so it stays without Streamline (or iCUE) running.
+ */
+export type MemoryLightingMode =
+  | 'static'
+  | 'breathing'
+  | 'colorShift'
+  | 'colorWave'
+  | 'visor'
+  | 'rain'
+  | 'marquee'
+  | 'sequential'
+  | 'rainbowWave'
+  | 'rainbow'
+  | 'off'
+
+export type MemoryLightingSpeed = 'slow' | 'medium' | 'fast'
+
+export interface MemoryLightingState {
+  mode: MemoryLightingMode
+  /** `#rrggbb` */
+  color: string
+  /** Second colour for the two-colour effects. */
+  color2: string
+  speed: MemoryLightingSpeed
+  /** Percent, 0-100. */
+  brightness: number
+}
+
+export interface MemoryModule {
+  /** Which bus and address, as the helper names it; stable while the helper runs. */
+  key: string
+  /** e.g. "Corsair Vengeance RGB DDR5"; "Corsair RGB memory" for an unknown model. */
+  name: string
+  bus: string
+  /** SMBus address, e.g. 0x58. */
+  address: number
+  productId: number
+  firmware: string
+  protocol: number
+  /** False for a model Streamline doesn't know yet: shown, but never written to. */
+  supported: boolean
+}
+
+/** What Windows reports per memory slot (SMBIOS), even without monitoring. */
+export interface MemoryStick {
+  slot: string
+  manufacturer: string
+  partNumber: string
+}
+
+export interface MemoryLightingStatus {
+  /** The elevated sensor helper reaches the memory bus; without it nothing can be found. */
+  helperRunning: boolean
+  /** Set once the bus has been searched since the helper started. */
+  scanned: boolean
+  modules: MemoryModule[]
+  sticks: MemoryStick[]
+  /** Corsair iCUE is running; it writes to the same controllers. */
+  vendorAppRunning: boolean
+  saved: MemoryLightingState | null
+  message: string | null
 }

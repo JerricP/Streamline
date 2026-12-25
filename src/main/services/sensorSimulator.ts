@@ -1,4 +1,5 @@
 import type { HardwareReading } from '@shared/types'
+import type { MemoryScan } from './memoryLighting'
 import type { SensorBackend } from './sensors'
 
 /**
@@ -130,6 +131,23 @@ export class SimulatedBackend implements SensorBackend {
   async writeChipCurve(): Promise<never> {
     throw new Error('The simulator has no chip curves.')
   }
+
+  /** Two Vengeance RGB DDR5 sticks, as the helper reports them. */
+  async scanMemory(): Promise<MemoryScan> {
+    return {
+      buses: 1,
+      modules: [
+        { key: '0:88', bus: 'PIIX4 SMBus 0', address: 0x58, pid: 0x0900, firmware: '1.4.12', protocol: 4 },
+        { key: '0:89', bus: 'PIIX4 SMBus 0', address: 0x59, pid: 0x0900, firmware: '1.4.12', protocol: 4 }
+      ],
+      sticks: [
+        { slot: 'DIMM_A2', manufacturer: 'Corsair', partNumber: 'CMH32GX5M2B6000C30' },
+        { slot: 'DIMM_B2', manufacturer: 'Corsair', partNumber: 'CMH32GX5M2B6000C30' }
+      ]
+    }
+  }
+
+  async writeMemory(): Promise<void> {}
 
   onExit(): void {}
 

@@ -4,6 +4,7 @@ import type { LightingMode, Settings } from '@shared/types'
 import { createHandlers } from './handlers'
 import { AuraService } from './services/aura'
 import { Logger } from './services/logger'
+import { MemoryLightingService } from './services/memoryLighting'
 import { Paths } from './services/paths'
 import { SensorService } from './services/sensors'
 import { Store } from './store'
@@ -61,7 +62,12 @@ if (!app.requestSingleInstanceLock()) {
     const resources = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources')
     const activeSensors = new SensorService({
       logger,
-      helperPaths: { script: join(resources, 'sensors', 'StreamlineSensors.ps1'), libDir: join(resources, 'lhm') },
+      helperPaths: {
+        script: join(resources, 'sensors', 'StreamlineSensors.ps1'),
+        libDir: join(resources, 'lhm'),
+        // Only the installed build has the scheduled task; StreamlineSensors.ps1 -FromTask reads this file.
+        launchFile: app.isPackaged ? join(app.getPath('appData'), 'Streamline', 'sensor-launch.json') : undefined
+      },
       simulate: process.env['STREAMLINE_SIMULATE_SENSORS'] === '1',
       fanConfigs: () => activeStore.snapshot.fans,
       chipOriginals: () => activeStore.snapshot.chipOriginals,
@@ -71,12 +77,22 @@ if (!app.requestSingleInstanceLock()) {
         })
     })
     sensors = activeSensors
+    const memoryLighting = new MemoryLightingService({
+      bus: activeSensors,
+      logger,
+      saved: () => activeStore.snapshot.memoryLighting,
+      save: (state) =>
+        activeStore.mutate((db) => {
+          db.memoryLighting = state
+        })
+    })
     const handlers = createHandlers({
       paths,
       store: activeStore,
       logger,
       aura,
       sensors: activeSensors,
+      memoryLighting,
       onSettingsChanged: syncLoginItem,
       onLightingChanged: (state) => tray?.setLighting(state)
     })

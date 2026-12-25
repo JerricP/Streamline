@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { DriverReport, FanChannelConfig, LightingState, Settings } from '@shared/types'
+import type { DriverReport, FanChannelConfig, LightingState, MemoryLightingState, Settings } from '@shared/types'
 import type { ChipPoint } from './services/fanCurves'
 import type { Paths } from './services/paths'
 
@@ -16,6 +16,8 @@ export interface Database {
   fans: Record<string, FanChannelConfig>
   /** NCT6701D headers' own curves from before Streamline first rewrote them; BIOS mode restores these. */
   chipOriginals: Record<string, ChipPoint[]>
+  /** Corsair RGB memory lighting last applied (the modules keep it themselves). */
+  memoryLighting: MemoryLightingState | null
 }
 
 const SCHEMA_VERSION = 1
@@ -34,7 +36,8 @@ function emptyDatabase(): Database {
     lastDriverReport: null,
     monitoringEnabled: false,
     fans: {},
-    chipOriginals: {}
+    chipOriginals: {},
+    memoryLighting: null
   }
 }
 
@@ -62,7 +65,8 @@ export class Store {
         lastDriverReport: parsed.lastDriverReport ?? null,
         monitoringEnabled: parsed.monitoringEnabled === true,
         fans: parsed.fans ?? {},
-        chipOriginals: parsed.chipOriginals ?? {}
+        chipOriginals: parsed.chipOriginals ?? {},
+        memoryLighting: parsed.memoryLighting ?? null
       }
     } catch {
       return emptyDatabase()
