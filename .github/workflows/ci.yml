@@ -58,4 +58,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw 'Sensor helper task still there after uninstall' }
           if (Test-Path $exe) { throw 'Streamline.exe still there after uninstall' }
           Write-Host 'Install and uninstall OK'
+          exit 0
 
