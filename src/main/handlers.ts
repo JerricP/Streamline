@@ -1,5 +1,6 @@
 import { app, shell } from 'electron'
 import { CHANNELS } from '@shared/channels'
+import { TEXT_SIZES } from '@shared/types'
 import type {
   AppInfo,
   DriverReport,
@@ -10,6 +11,7 @@ import type {
   LightingStatus,
   SensorsStatus,
   Settings,
+  TextSize,
   ThemePreference
 } from '@shared/types'
 import type { AuraService } from './services/aura'
@@ -57,6 +59,7 @@ function sanitizeSettings(current: Settings, patch: Partial<Settings>): Settings
   const next = { ...current }
   if (patch && THEMES.includes(patch.theme as ThemePreference)) next.theme = patch.theme as ThemePreference
   if (patch && typeof patch.accent === 'string' && /^#[0-9a-f]{6}$/i.test(patch.accent)) next.accent = patch.accent
+  if (patch && TEXT_SIZES.includes(patch.textSize as TextSize)) next.textSize = patch.textSize as TextSize
   if (patch && typeof patch.startWithWindows === 'boolean') next.startWithWindows = patch.startWithWindows
   return next
 }

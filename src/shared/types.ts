@@ -8,9 +8,15 @@
 
 export type ThemePreference = 'dark' | 'light' | 'system'
 
+/** Page zoom. `auto` follows the window: larger on a 4K screen. */
+export type TextSize = 'auto' | 1 | 1.15 | 1.3 | 1.5
+
+export const TEXT_SIZES: readonly TextSize[] = ['auto', 1, 1.15, 1.3, 1.5]
+
 export interface Settings {
   theme: ThemePreference
   accent: string
+  textSize: TextSize
   /** Launch Streamline in the tray when Windows starts. */
   startWithWindows: boolean
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Streamline">
+  <title>Streamline</title>
+  <!-- Streamline's mark (same drawing as src/renderer/src/components/Logo.tsx): an S drawn as one stream,
+       cool blue above and warm orange below, on a dark tile. scripts/make-icons.mjs renders the tray PNGs
+       and resources/icon.ico from this file. -->
+  <defs>
+    <clipPath id="top"><rect x="0" y="0" width="48" height="24"/></clipPath>
+    <clipPath id="bottom"><rect x="0" y="24" width="48" height="24"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="46" height="46" rx="12" fill="#1a1a1d" stroke="#2d2d32" stroke-width="1.5"/>
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path stroke="#7ea6ff" clip-path="url(#top)" d="M33.5 15.2C30.8 12.6 26.9 11.6 23 12.1 17.6 12.8 14.6 16.2 15.3 19.6 16 23 20.2 23.6 24 24.2 27.9 24.8 32.2 25.6 32.8 29.2 33.4 32.8 30.3 35.6 25 36 21 36.3 17 35.2 14.4 32.6"/>
+    <path stroke="#f0a06e" clip-path="url(#bottom)" d="M33.5 15.2C30.8 12.6 26.9 11.6 23 12.1 17.6 12.8 14.6 16.2 15.3 19.6 16 23 20.2 23.6 24 24.2 27.9 24.8 32.2 25.6 32.8 29.2 33.4 32.8 30.3 35.6 25 36 21 36.3 17 35.2 14.4 32.6"/>
+  </g>
+</svg>

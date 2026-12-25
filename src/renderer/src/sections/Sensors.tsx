@@ -1,4 +1,3 @@
-import NumberFlow from '@number-flow/react'
 import { Liveline } from 'liveline'
 import { useState } from 'react'
 import type { HardwareReading } from '@shared/types'
@@ -44,22 +43,17 @@ function highlights(hardware: HardwareReading[]): Highlight[] {
   return result
 }
 
-const VITAL_FORMATS: Record<string, { digits: number; suffix: string }> = {
-  Temperature: { digits: 1, suffix: '°C' },
-  Load: { digits: 1, suffix: '%' },
-  Fan: { digits: 0, suffix: ' RPM' }
-}
+const VITAL_UNITS: Record<string, string> = { Temperature: '°C', Load: '%', Fan: 'RPM' }
 
-/** A live number whose digits roll to the new value (NumberFlow) instead of jumping. */
+/** A vital as a plain whole number with a quiet unit: no rolling digits, no decimals that flicker. */
 function VitalValue({ type, value }: { type: string; value: number | null }) {
-  const format = VITAL_FORMATS[type]
-  if (value === null || !format) return <>{formatValue(type, value)}</>
+  const unit = VITAL_UNITS[type]
+  if (value === null || !unit) return <>{formatValue(type, value)}</>
   return (
-    <NumberFlow
-      value={value}
-      suffix={format.suffix}
-      format={{ minimumFractionDigits: format.digits, maximumFractionDigits: format.digits, useGrouping: false }}
-    />
+    <>
+      {Math.round(value)}
+      <span className="vital__unit">{unit}</span>
+    </>
   )
 }
 
@@ -73,7 +67,7 @@ function Sparkline({ points, type }: { points: SensorPoint[]; type: string }) {
       <Liveline
         data={points}
         value={last.value}
-        color={settings?.accent ?? '#7c5cff'}
+        color={settings?.accent ?? '#7ea6ff'}
         theme={document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}
         window={45}
         grid={false}
@@ -131,6 +125,8 @@ export function Vitals({ sensors }: { sensors: SensorsState }) {
 export function SensorsSection({ sensors }: { sensors: SensorsState }) {
   const { status } = sensors
   const [filter, setFilter] = useState('')
+  // Open by default: the full list sits at the bottom of the page, where there's room for it.
+  const [open, setOpen] = useState(true)
   const running = status?.monitor?.state === 'running'
   if (!running) return null
 
@@ -139,7 +135,12 @@ export function SensorsSection({ sensors }: { sensors: SensorsState }) {
   const count = hardware.reduce((sum, hw) => sum + hw.sensors.length, 0)
 
   return (
-    <details className="card card--fold" id="sensors">
+    <details
+      className="card card--fold"
+      id="sensors"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="card__head">
         <span className="card__title">
           <Icon name="sensors" />
