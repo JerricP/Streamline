@@ -22,8 +22,17 @@ const SCHEMA_VERSION = 1
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
-  accent: '#7c5cff',
+  accent: '#7ea6ff',
+  textSize: 'auto',
   startWithWindows: true
+}
+
+/** Accents earlier versions shipped as the default; a user who never changed it gets the new one. */
+const OLD_DEFAULT_ACCENTS = ['#7c5cff']
+
+function migrateSettings(settings: Settings): Settings {
+  if (OLD_DEFAULT_ACCENTS.includes(settings.accent.toLowerCase())) settings.accent = DEFAULT_SETTINGS.accent
+  return settings
 }
 
 function emptyDatabase(): Database {
@@ -57,7 +66,7 @@ export class Store {
       return {
         schemaVersion: parsed.schemaVersion ?? SCHEMA_VERSION,
         // Merge so newly added settings keys always get a default.
-        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+        settings: migrateSettings({ ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) }),
         lighting: parsed.lighting ?? null,
         lastDriverReport: parsed.lastDriverReport ?? null,
         monitoringEnabled: parsed.monitoringEnabled === true,

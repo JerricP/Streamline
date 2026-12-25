@@ -1,8 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import type { AppInfo, Settings } from '@shared/types'
+import type { AppInfo, Settings, TextSize } from '@shared/types'
 import { api, errorMessage } from '../lib/api'
+
+/** The zoom a text size means here. Auto: 1 up to a 2400px-wide window, 1.1 up to 3400px, then 1.5 (4K at 100%). */
+export function pageZoom(size: TextSize): number {
+  if (size !== 'auto') return size
+  const width = window.innerWidth
+  return width >= 3400 ? 1.5 : width >= 2400 ? 1.1 : 1
+}
 
 export type ToastKind = 'info' | 'success' | 'error'
 
@@ -54,6 +61,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         : preference
     root.dataset.theme = resolved
   }, [settings?.theme, settings?.accent])
+
+  // Text size: the whole page zooms. "auto" follows the window, so a 4K screen gets larger text
+  // and the workspace still spreads across it.
+  useEffect(() => {
+    const apply = () => {
+      document.documentElement.style.setProperty('--zoom', String(pageZoom(settings?.textSize ?? 'auto')))
+    }
+    apply()
+    window.addEventListener('resize', apply)
+    return () => window.removeEventListener('resize', apply)
+  }, [settings?.textSize])
 
   const value = useMemo<AppStateValue>(
     () => ({ ready, appInfo, settings, notify, updateSettings }),
