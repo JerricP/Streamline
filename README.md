@@ -9,6 +9,7 @@ are actually used on this PC:
 | ASUS DriverHub | Checking for BIOS and driver updates | ✅ first version |
 | Armoury Crate | Fan curves and a sensor overview | ✅ first version |
 | Corsair iCUE | Corsair RGB memory lighting | ✅ first version |
+| Apollo (game streaming) | Apps, paired devices, pairing and restarts, through Apollo's local API | ✅ first version |
 | Creative App | Creative Pebble Pro speaker controls | ⏳ later |
 
 Streamline lives in the notification area. There is no main window: clicking
@@ -18,6 +19,15 @@ the tray icon opens the settings page in your browser, served from
 Target hardware: ASUS ROG Strix B850-I (Aura USB controller), Windows 10/11.
 
 ## How it works
+
+- **Streaming** drives [Apollo](https://github.com/ClassicOldSong/Apollo)
+  through its own web API on `https://127.0.0.1:47990`. Apollo still does the
+  capture, encoding and virtual display; Streamline lists its apps (launch and
+  close), paired Moonlight/Artemis devices (disconnect and unpair), pairs new
+  ones by PIN or one-time code, and restarts it. Sign in once with Apollo's web
+  username and password; the password is encrypted with Windows' per-user data
+  protection. Apollo allows one signed-in page at a time, so the background
+  refresh never takes the session back from Apollo's own page.
 
 - **Lighting** talks to the ASUS Aura USB HID controller directly (vendor
   `0x0B05`, usage page `0xFF72`). The effect is stored on the controller, so it

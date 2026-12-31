@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useCallback, useEffect, useState } from 'react'
-import type { DriverReport } from '@shared/types'
+import type { DriverReport, StreamingStatus } from '@shared/types'
 import { Icon } from './components/Icon'
 import type { IconName } from './components/Icon'
 import { Logo } from './components/Logo'
@@ -10,6 +10,7 @@ import { CoolingSection } from './sections/Cooling'
 import { DriversSection } from './sections/Drivers'
 import { LightingSection } from './sections/Lighting'
 import { SensorsSection, Vitals } from './sections/Sensors'
+import { StreamingSection } from './sections/Streaming'
 import { initialPage } from './lib/api'
 import { useApp } from './state/AppState'
 import { useSensors } from './state/useSensors'
@@ -20,6 +21,7 @@ const JUMPS: Array<{ id: string; label: string; icon: IconName }> = [
   { id: 'fans', label: 'Cooling', icon: 'fan' },
   { id: 'lighting', label: 'Lighting', icon: 'light' },
   { id: 'drivers', label: 'Drivers', icon: 'drivers' },
+  { id: 'streaming', label: 'Streaming', icon: 'stream' },
   { id: 'sensors', label: 'Sensors', icon: 'sensors' }
 ]
 
@@ -35,6 +37,7 @@ export function App() {
   const sensors = useSensors()
   const [settingsOpen, setSettingsOpen] = useState(initialPage === 'settings')
   const [drivers, setDrivers] = useState<DriverReport | null>(null)
+  const [streaming, setStreaming] = useState<StreamingStatus | null>(null)
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
   // Honour the tray's deep link (e.g. "Check drivers…") once the workspace is on screen.
@@ -52,7 +55,8 @@ export function App() {
 
   const meta: Record<string, string | null> = {
     drivers: updates > 0 ? String(updates) : null,
-    sensors: monitoring && sensorCount > 0 ? String(sensorCount) : null
+    sensors: monitoring && sensorCount > 0 ? String(sensorCount) : null,
+    streaming: streaming?.apps.some((a) => a.running) ? 'Live' : null
   }
 
   return (
@@ -122,6 +126,9 @@ export function App() {
             </div>
             <div className="area-drivers">
               <DriversSection onReport={setDrivers} />
+            </div>
+            <div className="area-streaming">
+              <StreamingSection onStatus={setStreaming} />
             </div>
             <div className="area-sensors">
               <SensorsSection sensors={sensors} />

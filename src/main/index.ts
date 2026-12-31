@@ -1,10 +1,11 @@
 import { join } from 'node:path'
-import { app, powerMonitor, shell } from 'electron'
+import { app, powerMonitor, safeStorage, shell } from 'electron'
 import type { LightingMode, Settings } from '@shared/types'
 import { createHandlers } from './handlers'
 import { AuraService } from './services/aura'
 import { Logger } from './services/logger'
 import { MemoryLightingService } from './services/memoryLighting'
+import { ApolloService } from './services/apollo'
 import { Paths } from './services/paths'
 import { SensorService } from './services/sensors'
 import { Store } from './store'
@@ -86,6 +87,17 @@ if (!app.requestSingleInstanceLock()) {
           db.memoryLighting = state
         })
     })
+    const apollo = new ApolloService({
+      logger,
+      saved: () => activeStore.snapshot.apollo,
+      save: (login) =>
+        activeStore.mutate((db) => {
+          db.apollo = login
+        }),
+      // Windows DPAPI for this user; never stored in plain text.
+      encrypt: (plain) => safeStorage.encryptString(plain).toString('base64'),
+      decrypt: (cipher) => safeStorage.decryptString(Buffer.from(cipher, 'base64'))
+    })
     const handlers = createHandlers({
       paths,
       store: activeStore,
@@ -93,6 +105,7 @@ if (!app.requestSingleInstanceLock()) {
       aura,
       sensors: activeSensors,
       memoryLighting,
+      apollo,
       onSettingsChanged: syncLoginItem,
       onLightingChanged: (state) => tray?.setLighting(state)
     })

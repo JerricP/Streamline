@@ -9,7 +9,9 @@ import type {
   MemoryLightingStatus,
   SensorsStatus,
   Settings,
-  SetupStatus
+  SetupStatus,
+  StreamingOtp,
+  StreamingStatus
 } from './types'
 import { CHANNELS } from './channels'
 
@@ -53,6 +55,24 @@ export interface StreamlineApi {
   }
   setup: {
     status(): Promise<SetupStatus>
+  }
+  /** Apollo game streaming, driven through Apollo's own local web API. */
+  streaming: {
+    /** `passive`: a background refresh that won't take the session from Apollo's own page. */
+    status(passive?: boolean): Promise<StreamingStatus>
+    signIn(username: string, password: string, port?: number): Promise<StreamingStatus>
+    signOut(): Promise<StreamingStatus>
+    launch(uuid: string): Promise<StreamingStatus>
+    closeApp(): Promise<StreamingStatus>
+    /** Enter the PIN Moonlight shows; `name` labels the device. */
+    pair(pin: string, name: string): Promise<StreamingStatus>
+    /** One-time pairing code for Artemis, valid three minutes. */
+    otp(passphrase: string, deviceName: string): Promise<StreamingOtp>
+    disconnect(uuid: string): Promise<StreamingStatus>
+    unpair(uuid: string): Promise<StreamingStatus>
+    restart(): Promise<StreamingStatus>
+    /** Open Apollo's full settings page in the browser. */
+    open(): Promise<{ opened: boolean }>
   }
 }
 
@@ -108,6 +128,19 @@ export function createApi(invoke: Invoke): StreamlineApi {
     },
     setup: {
       status: () => invoke<SetupStatus>(CHANNELS.setupStatus)
+    },
+    streaming: {
+      status: (passive) => invoke<StreamingStatus>(CHANNELS.streamingStatus, passive === true),
+      signIn: (username, password, port) => invoke<StreamingStatus>(CHANNELS.streamingSignIn, username, password, port),
+      signOut: () => invoke<StreamingStatus>(CHANNELS.streamingSignOut),
+      launch: (uuid) => invoke<StreamingStatus>(CHANNELS.streamingLaunch, uuid),
+      closeApp: () => invoke<StreamingStatus>(CHANNELS.streamingCloseApp),
+      pair: (pin, name) => invoke<StreamingStatus>(CHANNELS.streamingPair, pin, name),
+      otp: (passphrase, deviceName) => invoke<StreamingOtp>(CHANNELS.streamingOtp, passphrase, deviceName),
+      disconnect: (uuid) => invoke<StreamingStatus>(CHANNELS.streamingDisconnect, uuid),
+      unpair: (uuid) => invoke<StreamingStatus>(CHANNELS.streamingUnpair, uuid),
+      restart: () => invoke<StreamingStatus>(CHANNELS.streamingRestart),
+      open: () => invoke<{ opened: boolean }>(CHANNELS.streamingOpen)
     }
   }
 }

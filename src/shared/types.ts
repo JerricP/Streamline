@@ -280,3 +280,47 @@ export interface MemoryLightingStatus {
   saved: MemoryLightingState | null
   message: string | null
 }
+
+// ---- Game streaming (Apollo) ----------------------------------------------
+
+/** One app Apollo can stream, from its apps list. */
+export interface StreamingApp {
+  uuid: string
+  name: string
+  /** True while this app is the one being streamed or launched. */
+  running: boolean
+}
+
+/** A Moonlight or Artemis device paired with Apollo. */
+export interface StreamingClient {
+  uuid: string
+  name: string
+  connected: boolean
+  /** e.g. `1920x1080x60`; empty means the client chooses. */
+  displayMode: string
+  alwaysUseVirtualDisplay: boolean
+}
+
+export interface StreamingStatus {
+  /** Apollo answered on its local web port. */
+  reachable: boolean
+  /** Apollo has no web username yet; it has to be set up in its own page first. */
+  needsSetup: boolean
+  /** Streamline has a working sign-in for Apollo. */
+  signedIn: boolean
+  /** A username is saved (the password is kept encrypted and never sent back). */
+  username: string | null
+  port: number
+  hostName: string | null
+  apps: StreamingApp[]
+  clients: StreamingClient[]
+  /** Apollo's own page signed in after Streamline; reconnecting will sign that page out. */
+  sessionTaken: boolean
+  error: string | null
+}
+
+export interface StreamingOtp {
+  otp: string
+  ip: string
+  hostName: string
+}
