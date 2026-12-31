@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DriverReport, FanChannelConfig, LightingState, MemoryLightingState, Settings } from '@shared/types'
+import type { SavedApolloLogin } from './services/apollo'
 import type { ChipPoint } from './services/fanCurves'
 import type { Paths } from './services/paths'
 
@@ -18,6 +19,8 @@ export interface Database {
   chipOriginals: Record<string, ChipPoint[]>
   /** Corsair RGB memory lighting last applied (the modules keep it themselves). */
   memoryLighting: MemoryLightingState | null
+  /** Apollo web sign-in; the password is encrypted for this Windows user. */
+  apollo: SavedApolloLogin | null
 }
 
 const SCHEMA_VERSION = 1
@@ -46,7 +49,8 @@ function emptyDatabase(): Database {
     monitoringEnabled: false,
     fans: {},
     chipOriginals: {},
-    memoryLighting: null
+    memoryLighting: null,
+    apollo: null
   }
 }
 
@@ -75,7 +79,8 @@ export class Store {
         monitoringEnabled: parsed.monitoringEnabled === true,
         fans: parsed.fans ?? {},
         chipOriginals: parsed.chipOriginals ?? {},
-        memoryLighting: parsed.memoryLighting ?? null
+        memoryLighting: parsed.memoryLighting ?? null,
+        apollo: parsed.apollo ?? null
       }
     } catch {
       return emptyDatabase()

@@ -27,7 +27,19 @@ export const CHANNELS = {
   memoryLightingStatus: 'memoryLighting:status',
   memoryLightingApply: 'memoryLighting:apply',
 
-  setupStatus: 'setup:status'
+  setupStatus: 'setup:status',
+
+  streamingStatus: 'streaming:status',
+  streamingSignIn: 'streaming:signIn',
+  streamingSignOut: 'streaming:signOut',
+  streamingLaunch: 'streaming:launch',
+  streamingCloseApp: 'streaming:closeApp',
+  streamingPair: 'streaming:pair',
+  streamingOtp: 'streaming:otp',
+  streamingDisconnect: 'streaming:disconnect',
+  streamingUnpair: 'streaming:unpair',
+  streamingRestart: 'streaming:restart',
+  streamingOpen: 'streaming:open'
 } as const
 
 export type ChannelName = (typeof CHANNELS)[keyof typeof CHANNELS]

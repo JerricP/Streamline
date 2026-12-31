@@ -14,9 +14,12 @@ import type {
   SensorsStatus,
   Settings,
   SetupStatus,
+  StreamingOtp,
+  StreamingStatus,
   TextSize,
   ThemePreference
 } from '@shared/types'
+import type { ApolloService } from './services/apollo'
 import type { AuraService } from './services/aura'
 import { isVendorLightingServiceRunning, parseHexColor } from './services/aura'
 import { checkDrivers } from './services/drivers'
@@ -35,6 +38,7 @@ export interface HandlerContext {
   aura: AuraService
   sensors: SensorService
   memoryLighting: MemoryLightingService
+  apollo: ApolloService
   /** Called after settings change so the tray and login item can follow. */
   onSettingsChanged: (settings: Settings) => void
   /** Called after lighting is applied so the tray menu can tick the mode. */
@@ -209,6 +213,25 @@ export function createHandlers(context: HandlerContext): Map<string, Handler> {
   const { memoryLighting } = context
   handle<MemoryLightingStatus>(CHANNELS.memoryLightingStatus, (rescan: boolean) => memoryLighting.status(rescan === true))
   handle<MemoryLightingStatus>(CHANNELS.memoryLightingApply, (input: Partial<MemoryLightingState>) => memoryLighting.apply(input))
+
+  // ---- Game streaming (Apollo) -------------------------------------------
+  const { apollo } = context
+  handle<StreamingStatus>(CHANNELS.streamingStatus, (passive: boolean) => apollo.status(passive === true))
+  handle<StreamingStatus>(CHANNELS.streamingSignIn, (username: string, password: string, port?: number) =>
+    apollo.signIn(username, password, port ?? undefined)
+  )
+  handle<StreamingStatus>(CHANNELS.streamingSignOut, () => apollo.signOut())
+  handle<StreamingStatus>(CHANNELS.streamingLaunch, (uuid: string) => apollo.launch(uuid))
+  handle<StreamingStatus>(CHANNELS.streamingCloseApp, () => apollo.closeApp())
+  handle<StreamingStatus>(CHANNELS.streamingPair, (pin: string, name: string) => apollo.pair(pin, name))
+  handle<StreamingOtp>(CHANNELS.streamingOtp, (passphrase: string, deviceName: string) => apollo.otp(passphrase, deviceName))
+  handle<StreamingStatus>(CHANNELS.streamingDisconnect, (uuid: string) => apollo.disconnect(uuid))
+  handle<StreamingStatus>(CHANNELS.streamingUnpair, (uuid: string) => apollo.unpair(uuid))
+  handle<StreamingStatus>(CHANNELS.streamingRestart, () => apollo.restart())
+  handle<{ opened: boolean }>(CHANNELS.streamingOpen, async () => {
+    await shell.openExternal(apollo.pageUrl)
+    return { opened: true }
+  })
 
   // ---- Setup --------------------------------------------------------------
   handle<SetupStatus>(CHANNELS.setupStatus, async () => ({

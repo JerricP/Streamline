@@ -339,8 +339,13 @@ textarea {
     'cooling'
     'lighting'
     'drivers'
+    'streaming'
     'sensors';
   align-items: start;
+}
+.area-streaming {
+  grid-area: streaming;
+  min-width: 0;
 }
 .area-vitals {
   grid-area: vitals;
@@ -373,6 +378,7 @@ textarea {
       'vitals vitals'
       'cooling lighting'
       'cooling drivers'
+      'cooling streaming'
       'sensors sensors';
   }
   .area-cooling {
@@ -389,6 +395,7 @@ textarea {
     grid-template-areas:
       'vitals vitals vitals'
       'cooling lighting drivers'
+      'cooling streaming drivers'
       'sensors sensors sensors';
     padding: 24px 32px 48px;
     gap: 20px;
@@ -1608,4 +1615,36 @@ section.note {
 .light-device__head .icon-button {
   margin-left: auto;
   flex: none;
+}
+
+/* ---- Streaming (Apollo) ---- */
+.stream__signin,
+.stream__pair,
+.stream__otp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+.stream__signin > .button,
+.stream__pair > .button,
+.stream__otp > .button {
+  align-self: flex-start;
+}
+.stream__otp {
+  margin-top: 14px;
+}
+.stream__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.subhead {
+  margin: 14px 0 4px;
+  font-size: 0.8em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
 }
